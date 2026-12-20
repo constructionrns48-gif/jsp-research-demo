@@ -16,10 +16,16 @@ const CATEGORIES = {
   ]
 };
 
+// Primary search: Serper (Google results). Optional — only used when SERPER_API_KEY is set.
+const SERPER_URL = "https://google.serper.dev/search";
+const SERPER_TIMEOUT = 9000;
+const SERPER_KEY = (process.env.SERPER_API_KEY || "").trim();
+
+// Fallback search: public DuckDuckGo HTML endpoint (no key, but rate-limits server IPs).
 const SEARCH_URL = "https://html.duckduckgo.com/html/";
 const SEARCH_TIMEOUT = 3500;
 const PAGE_TIMEOUT = 6000;
-const MAX_PAGES = 5;
+const MAX_PAGES = 8;
 
 function clean(text = "") {
   return text.replace(/<[^>]*>/g, " ")
@@ -85,7 +91,43 @@ function release() {
   if (next) next();
 }
 
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+// --- Serper (Google) -------------------------------------------------------
+
+async function serperSearch(query) {
+  const response = await fetch(SERPER_URL, {
+    method: "POST",
+    headers: {
+      "X-API-KEY": SERPER_KEY,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ q: query, num: 8, gl: "in", hl: "en" }),
+    signal: AbortSignal.timeout(SERPER_TIMEOUT)
+  });
+
+  if (response.status === 401 || response.status === 403) {
+    throw new Error("Search API key was rejected");
+  }
+  if (response.status === 429) {
+    throw new Error("Search API credits or rate limit are exhausted");
+  }
+  if (!response.ok) {
+    throw new Error(`Search API returned HTTP ${response.status}`);
+  }
+
+  const data = await response.json();
+  const organic = Array.isArray(data.organic) ? data.organic : [];
+
+  return organic
+    .filter(item => item && typeof item.link === "string" && item.link.startsWith("http"))
+    .map(item => ({
+      title: clean(item.title || item.link),
+      url: item.link,
+      snippet: clean(item.snippet || "")
+    }))
+    .slice(0, 8);
+}
+
+// --- DuckDuckGo (fallback) -------------------------------------------------
 
 async function searchOnce(query, attempt) {
   const url = SEARCH_URL + "?q=" + encodeURIComponent(query);
@@ -113,11 +155,29 @@ async function searchOnce(query, attempt) {
 
 let call = 0;
 
+// Try the configured search API first, then fall back to DuckDuckGo.
 async function searchWeb(query) {
   await limit();
 
   try {
-    return await searchOnce(query, call++);
+    let apiError = "";
+
+    if (SERPER_KEY) {
+      try {
+        const results = await serperSearch(query);
+        return { provider: "serper", results };
+      } catch (error) {
+        apiError = error.message || "Search API failed";
+      }
+    }
+
+    try {
+      const results = await searchOnce(query, call++);
+      return { provider: "duckduckgo", results, note: apiError || "" };
+    } catch (error) {
+      const backup = error.message || "Search unavailable";
+      throw new Error(apiError ? `${apiError}; backup search: ${backup}` : backup);
+    }
   } finally {
     release();
   }
@@ -128,7 +188,11 @@ async function researchQueries(queries) {
 
   return settled.map((outcome, i) => {
     if (outcome.status === "fulfilled") {
-      return { query: queries[i], results: outcome.value };
+      return {
+        query: queries[i],
+        provider: outcome.value.provider,
+        results: outcome.value.results
+      };
     }
     return {
       query: queries[i],
@@ -136,6 +200,31 @@ async function researchQueries(queries) {
       error: outcome.reason?.message || "Search unavailable or rate-limited"
     };
   });
+}
+
+function searchSummary(research) {
+  const providers = [...new Set(research.map(g => g.provider).filter(Boolean))];
+  const failed = research.filter(g => g.error).length;
+
+  if (!SERPER_KEY) {
+    return {
+      provider: "duckduckgo",
+      note: "No search API key configured, so this run used the public DuckDuckGo endpoint. It rate-limits server IPs."
+    };
+  }
+  if (!providers.length) {
+    return { provider: "none", note: "No search provider answered this run." };
+  }
+  if (providers.length === 1 && providers[0] === "serper") {
+    return {
+      provider: "serper",
+      note: failed ? `${failed} of ${research.length} queries failed on the search API.` : "Google results via the search API."
+    };
+  }
+  return {
+    provider: providers.join("+"),
+    note: "Search API partly unavailable this run, so some queries fell back to public DuckDuckGo."
+  };
 }
 
 function uniqueResults(groups) {
@@ -166,6 +255,7 @@ async function marketResearch(category) {
   return {
     agent: "Market Research",
     category,
+    search: searchSummary(research),
     SEO: {
       focus: keywords,
       findings: research.slice(0, 3)
@@ -199,6 +289,7 @@ async function competitorResearch(category) {
   return {
     agent: "Competitor Research",
     category,
+    search: searchSummary(research),
     SEO: {
       findings: research.slice(0, 3)
     },
@@ -213,6 +304,17 @@ async function competitorResearch(category) {
     comparisonStatus: "Discovery only. Detailed competitor metrics require further page-level analysis.",
     sources: competitors
   };
+}
+
+// Canonical can appear in any attribute order (href before rel is common), so scan link tags.
+function findCanonical(html) {
+  const tags = html.match(/<link\b[^>]*>/gi) || [];
+  for (const tag of tags) {
+    if (!/\brel\s*=\s*["']?[^"'>]*\bcanonical\b/i.test(tag)) continue;
+    const href = tag.match(/\bhref\s*=\s*["']([^"']+)["']/i);
+    if (href) return href[1].trim();
+  }
+  return "";
 }
 
 async function fetchPage(url) {
@@ -236,7 +338,7 @@ async function fetchPage(url) {
     ),
     h1: [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)].map(m => clean(m[1])),
     h2Count: [...html.matchAll(/<h2[\s>]/gi)].length,
-    canonical: html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)/i)?.[1] || "",
+    canonical: findCanonical(html),
     hasSchema: /application\/ld\+json/i.test(html),
     hasFaq: /FAQPage|Frequently Asked Questions/i.test(html),
     internalLinks: [...html.matchAll(/<a[^>]+href=["']([^"'#]+)["']/gi)]

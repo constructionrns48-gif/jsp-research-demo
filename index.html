@@ -77,6 +77,7 @@ function sources(list = []) {
 function marketBlock(r) {
   return `
     <h3>Market research — ${esc(r.category || "")}</h3>
+    <div class="muted">Search: ${esc(r.search?.note || "no provider note")}</div>
     <div class="group"><b>SEO</b><div class="muted">Keyword focus: ${esc((r.SEO?.focus || []).join(", "))}</div>${findings(r.SEO?.findings)}</div>
     <div class="group"><b>AEO</b><div class="muted">${esc(r.AEO?.focus || "")}</div>${findings(r.AEO?.findings)}</div>
     <div class="group"><b>GEO</b><div class="muted">${esc(r.GEO?.focus || "")}</div>${findings(r.GEO?.findings)}</div>
@@ -87,6 +88,7 @@ function marketBlock(r) {
 function competitorBlock(r) {
   return `
     <h3>Competitor research — ${esc(r.category || "")}</h3>
+    <div class="muted">Search: ${esc(r.search?.note || "no provider note")}</div>
     <div class="group"><b>SEO</b>${findings(r.SEO?.findings)}</div>
     <div class="group"><b>AEO</b>${findings(r.AEO?.findings)}</div>
     <div class="group"><b>GEO</b>${findings(r.GEO?.findings)}${r.GEO?.note ? `<p class="muted">${esc(r.GEO.note)}</p>` : ""}</div>
