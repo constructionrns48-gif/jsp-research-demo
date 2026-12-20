@@ -1,55 +1,161 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Jan Seva Point | Free Research Agents</title>
+<title>Jan Seva Point | Research Dashboard</title>
 <style>
 :root{--navy:#101a35;--gold:#e5b84b;--bg:#f4f6fb;--ink:#17213b}*{box-sizing:border-box}
 body{margin:0;background:var(--bg);font:15px/1.55 Arial,sans-serif;color:var(--ink)}
 header{background:linear-gradient(120deg,#101a35,#263a67);color:white;padding:25px max(18px,calc((100% - 1050px)/2))}
-h1{font-size:24px;margin:0}header p{margin:5px 0 0;color:#dce3f5}
-main{max-width:1050px;margin:24px auto;padding:0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
-.card{background:#fff;border:1px solid #e4e8f0;border-radius:13px;padding:17px;box-shadow:0 3px 14px #101a3508}
-h2{font-size:17px;margin:0 0 7px}.muted{font-size:13px;color:#68738b}.tag{font-size:11px;background:#fff3d1;color:#765400;padding:4px 8px;border-radius:20px}
+h1{font-size:23px;margin:0}header p{margin:5px 0 0;color:#dce3f5;font-size:14px}
+main{max-width:1050px;margin:22px auto;padding:0 16px}
+.card{background:#fff;border:1px solid #e4e8f0;border-radius:13px;padding:17px;margin-bottom:15px}
+h2{font-size:17px;margin:0 0 8px}h3{font-size:15px;margin:16px 0 6px}
+.muted{font-size:13px;color:#68738b}
+label{display:block;font-size:13px;font-weight:bold;margin:10px 0 4px}
+select,input{width:100%;padding:10px;border:1px solid #d9deea;border-radius:8px;font:inherit;background:#fff}
 button{border:0;border-radius:9px;padding:11px 15px;background:var(--navy);color:white;font-weight:bold;cursor:pointer}
 button.alt{background:var(--gold);color:#222}button:disabled{opacity:.55;cursor:wait}
-.actions{display:flex;gap:9px;flex-wrap:wrap;margin:17px 0}.status{background:#eaf0fb;padding:12px;border-radius:9px;margin:12px 0}
-select{width:100%;padding:10px;border:1px solid #d9deea;border-radius:8px;margin:5px 0 12px;font:inherit;background:#fff}
-.report{overflow-wrap:anywhere}.report h3{margin-top:20px}.report li{margin:5px 0}
-footer{max-width:1050px;margin:24px auto;padding:0 16px 30px;color:#68738b;font-size:12px}
-footer .demo{display:block;margin-top:6px;color:#3d4a68;font-weight:bold}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.status{background:#eaf0fb;padding:12px;border-radius:9px;margin:12px 0;font-size:14px}
+.report{overflow-wrap:anywhere;font-size:14px}
+.report ul{margin:6px 0 12px;padding-left:20px}.report li{margin:4px 0}
+.group{border-left:3px solid var(--gold);padding-left:11px;margin:14px 0}
+.q{font-weight:bold;margin:10px 0 4px;font-size:13px;color:#3d4a68}
+.res{padding:6px 0;border-bottom:1px solid #eef1f6}
+.res a{color:#1f4fa8;text-decoration:none;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+th,td{border:1px solid #e4e8f0;padding:6px;text-align:left;vertical-align:top}
+th{background:#f7f9fc}
+footer{max-width:1050px;margin:10px auto 30px;padding:0 16px;color:#68738b;font-size:12px}
 </style></head><body>
-<header><h1>JAN SEVA POINT — Free Research Dashboard</h1><p>Three research agents · No paid API key required</p></header>
+<header><h1>JAN SEVA POINT — Research Dashboard</h1><p>Market · Competitor · Website audit · public sources only</p></header>
 <main>
-<div class="grid">
-<div class="card"><span class="tag">AGENT 01</span><h2>Market Research</h2><p class="muted">Public search results for the service categories below. Results are links, not demand numbers.</p></div>
-<div class="card"><span class="tag">AGENT 02</span><h2>Competitor Research</h2><p class="muted">Same public search, run on the chosen category, to see who already ranks in it.</p></div>
-<div class="card"><span class="tag">AGENT 03</span><h2>Website SEO Audit</h2><p class="muted">Checks the jansevapoint.shop home page for title, description, H1 and H2.</p></div>
-</div>
-<section class="card" style="margin-top:15px"><h2>Category</h2><p class="muted">Pick one category, or all four.</p>
+<section class="card">
+<label for="category">Category</label>
 <select id="category">
-<option value="all">All categories</option>
-<option value="travel">Travel</option>
-<option value="services">Services (CSC / documents)</option>
-<option value="admissions">Admissions</option>
-<option value="webdesign">Website design</option>
+<option>Tours &amp; Travel</option>
+<option selected>All Services</option>
+<option>Admissions</option>
+<option>Website Design</option>
 </select>
-<div class="actions"><button id="all">Run all 3 agents</button><button class="alt" id="market">Market research</button><button class="alt" id="comp">Competitor research</button><button class="alt" id="audit">Website SEO audit</button></div>
-<div id="status" class="status">Ready. No API keys are required. Free public search may limit requests.</div>
+<label for="websiteUrl">Website URL (for audit and run all)</label>
+<input id="websiteUrl" type="url" value="https://jansevapoint.shop" placeholder="https://example.com">
+<div class="actions">
+<button id="market">Market</button>
+<button class="alt" id="competitor">Competitor</button>
+<button class="alt" id="audit">Audit</button>
+<button id="all">Run all</button>
+</div>
+<div id="status" class="status">Ready. Pick a category and an action. Public search may rate-limit; empty results mean nothing came back this run.</div>
 </section>
-<section class="card" style="margin-top:15px"><h2>Research report</h2><div id="report" class="report muted">Run an agent to generate your first report.</div></section>
+<section class="card"><h2>Result</h2><div id="report" class="report muted">Run an action to see results.</div></section>
 </main>
-<footer><span class="demo">Demo — rule-based, public search results; not a paid AI model. Search volumes and rankings are not provided.</span>
-No forms are submitted and no messages are sent.</footer>
+<footer>Demo — rule-based public search and page checks. Not a paid AI model. No search volumes, rankings or AI-citation claims.</footer>
 <script>
-const $=id=>document.getElementById(id), buttons=[...document.querySelectorAll('button')];
-async function run(agent){
- buttons.forEach(b=>b.disabled=true);$('status').textContent='Running research…';
- $('report').textContent='Collecting public information. Please wait.';
- try{
-  const r=await fetch('/.netlify/functions/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent,category:$('category').value})});
-  const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');
-  $('report').innerHTML=d.html;$('status').textContent='Finished '+agent+' · '+new Date().toLocaleString();
- }catch(e){$('status').textContent='Error: '+e.message;$('report').textContent='Try again in a moment.'}
- finally{buttons.forEach(b=>b.disabled=false)}
+const $ = id => document.getElementById(id);
+const buttons = [...document.querySelectorAll('button')];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function link(r) {
+  return `<div class="res"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a>
+    ${r.snippet ? `<div class="muted">${esc(r.snippet)}</div>` : ""}</div>`;
 }
-$('all').onclick=()=>run('all');$('market').onclick=()=>run('market');$('comp').onclick=()=>run('competitor');$('audit').onclick=()=>run('audit');
+
+function findings(list = []) {
+  if (!list.length) return `<p class="muted">No results.</p>`;
+  return list.map(group => `
+    <div class="q">${esc(group.query)}</div>
+    ${group.error ? `<p class="muted">${esc(group.error)}</p>` : ""}
+    ${(group.results || []).map(link).join("") || `<p class="muted">No results for this query.</p>`}
+  `).join("");
+}
+
+function sources(list = []) {
+  if (!list.length) return "";
+  return `<h3>Unique sources (${list.length})</h3><ul>${list.map(r => `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a></li>`).join("")}</ul>`;
+}
+
+function marketBlock(r) {
+  return `
+    <h3>Market research — ${esc(r.category || "")}</h3>
+    <div class="group"><b>SEO</b><div class="muted">Keyword focus: ${esc((r.SEO?.focus || []).join(", "))}</div>${findings(r.SEO?.findings)}</div>
+    <div class="group"><b>AEO</b><div class="muted">${esc(r.AEO?.focus || "")}</div>${findings(r.AEO?.findings)}</div>
+    <div class="group"><b>GEO</b><div class="muted">${esc(r.GEO?.focus || "")}</div>${findings(r.GEO?.findings)}</div>
+    ${sources(r.sources)}
+    <p class="muted">${esc(r.limitations || "")}</p>`;
+}
+
+function competitorBlock(r) {
+  return `
+    <h3>Competitor research — ${esc(r.category || "")}</h3>
+    <div class="group"><b>SEO</b>${findings(r.SEO?.findings)}</div>
+    <div class="group"><b>AEO</b>${findings(r.AEO?.findings)}</div>
+    <div class="group"><b>GEO</b>${findings(r.GEO?.findings)}${r.GEO?.note ? `<p class="muted">${esc(r.GEO.note)}</p>` : ""}</div>
+    <h3>Competitors found (${(r.competitors || []).length})</h3>
+    <ul>${(r.competitors || []).map(c => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title || c.url)}</a></li>`).join("") || "<li>None returned.</li>"}</ul>
+    <p class="muted">${esc(r.comparisonStatus || "")}</p>`;
+}
+
+function auditBlock(r) {
+  const t = r.SEO || {};
+  const rows = (t.pageDetails || []).map(p => `<tr>
+    <td><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a></td>
+    <td>${esc(p.status)}</td>
+    <td>${esc(p.title || "—")}</td>
+    <td>${esc(p.description ? "Yes" : "Missing")}</td>
+    <td>${esc((p.h1 || []).length)}</td>
+    <td>${esc(p.h2Count)}</td>
+    <td>${p.canonical ? "Yes" : "No"}</td>
+    <td>${p.hasSchema ? "Yes" : "No"}</td>
+    <td>${p.hasFaq ? "Yes" : "No"}</td>
+    <td>${esc((p.internalLinks || []).length)}</td>
+  </tr>`).join("");
+
+  return `
+    <h3>Website audit — ${esc(t.pagesChecked)} page(s) checked</h3>
+    <table><thead><tr><th>Page</th><th>Status</th><th>Title</th><th>Description</th><th>H1</th><th>H2</th><th>Canonical</th><th>Schema</th><th>FAQ</th><th>Links</th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="10">No pages could be checked.</td></tr>`}</tbody></table>
+    <h3>Issues (${(t.issues || []).length})</h3>
+    <ul>${(t.issues || []).map(i => `<li>${esc(i)}</li>`).join("") || "<li>No basic issues detected.</li>"}</ul>
+    <div class="group"><b>AEO</b><div class="muted">FAQ detected on: ${esc((r.AEO?.faqPagesDetected || []).join(", ") || "none")}</div>
+      <ul>${(r.AEO?.recommendations || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    <div class="group"><b>GEO</b><div class="muted">Schema detected on: ${esc((r.GEO?.schemaDetected || []).join(", ") || "none")}</div>
+      <ul>${(r.GEO?.recommendations || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    <p class="muted">${esc(r.limitations || "")}</p>`;
+}
+
+function render(action, result) {
+  if (action === "market") return marketBlock(result);
+  if (action === "competitor") return competitorBlock(result);
+  if (action === "audit") return auditBlock(result);
+  return `<h2>Run all</h2>${marketBlock(result.market)}<hr>${competitorBlock(result.competitor)}<hr>${auditBlock(result.audit)}`;
+}
+
+async function run(action) {
+  buttons.forEach(b => b.disabled = true);
+  $('status').textContent = 'Running ' + action + '… this can take a few seconds.';
+  $('report').textContent = 'Collecting public information. Please wait.';
+
+  try {
+    const payload = { action, category: $('category').value, websiteUrl: $('websiteUrl').value.trim() };
+    const r = await fetch('/.netlify/functions/research', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const d = await r.json();
+    if (!r.ok || d.success === false) throw new Error(d.error || 'Request failed');
+    $('report').innerHTML = render(action, d.result);
+    $('status').textContent = 'Finished ' + action + ' · ' + new Date().toLocaleString();
+  } catch (e) {
+    $('status').textContent = 'Error: ' + e.message;
+    $('report').textContent = 'Nothing came back. Public search may be rate-limited; try again.';
+  } finally {
+    buttons.forEach(b => b.disabled = false);
+  }
+}
+
+$('market').onclick = () => run('market');
+$('competitor').onclick = () => run('competitor');
+$('audit').onclick = () => run('audit');
+$('all').onclick = () => run('all');
 </script></body></html>
