@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jan Seva Point | Free Research Agents</title>
+<style>
+:root{--navy:#101a35;--gold:#e5b84b;--bg:#f4f6fb;--ink:#17213b}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:15px/1.55 Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#101a35,#263a67);color:white;padding:25px max(18px,calc((100% - 1050px)/2))}
+h1{font-size:24px;margin:0}header p{margin:5px 0 0;color:#dce3f5}
+main{max-width:1050px;margin:24px auto;padding:0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{background:#fff;border:1px solid #e4e8f0;border-radius:13px;padding:17px;box-shadow:0 3px 14px #101a3508}
+h2{font-size:17px;margin:0 0 7px}.muted{font-size:13px;color:#68738b}.tag{font-size:11px;background:#fff3d1;color:#765400;padding:4px 8px;border-radius:20px}
+button{border:0;border-radius:9px;padding:11px 15px;background:var(--navy);color:white;font-weight:bold;cursor:pointer}
+button.alt{background:var(--gold);color:#222}button:disabled{opacity:.55;cursor:wait}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin:17px 0}.status{background:#eaf0fb;padding:12px;border-radius:9px;margin:12px 0}
+select{width:100%;padding:10px;border:1px solid #d9deea;border-radius:8px;margin:5px 0 12px;font:inherit;background:#fff}
+.report{overflow-wrap:anywhere}.report h3{margin-top:20px}.report li{margin:5px 0}
+footer{max-width:1050px;margin:24px auto;padding:0 16px 30px;color:#68738b;font-size:12px}
+footer .demo{display:block;margin-top:6px;color:#3d4a68;font-weight:bold}
+</style></head><body>
+<header><h1>JAN SEVA POINT — Free Research Dashboard</h1><p>Three research agents · No paid API key required</p></header>
+<main>
+<div class="grid">
+<div class="card"><span class="tag">AGENT 01</span><h2>Market Research</h2><p class="muted">Public search results for the service categories below. Results are links, not demand numbers.</p></div>
+<div class="card"><span class="tag">AGENT 02</span><h2>Competitor Research</h2><p class="muted">Same public search, run on the chosen category, to see who already ranks in it.</p></div>
+<div class="card"><span class="tag">AGENT 03</span><h2>Website SEO Audit</h2><p class="muted">Checks the jansevapoint.shop home page for title, description, H1 and H2.</p></div>
+</div>
+<section class="card" style="margin-top:15px"><h2>Category</h2><p class="muted">Pick one category, or all four.</p>
+<select id="category">
+<option value="all">All categories</option>
+<option value="travel">Travel</option>
+<option value="services">Services (CSC / documents)</option>
+<option value="admissions">Admissions</option>
+<option value="webdesign">Website design</option>
+</select>
+<div class="actions"><button id="all">Run all 3 agents</button><button class="alt" id="market">Market research</button><button class="alt" id="comp">Competitor research</button><button class="alt" id="audit">Website SEO audit</button></div>
+<div id="status" class="status">Ready. No API keys are required. Free public search may limit requests.</div>
+</section>
+<section class="card" style="margin-top:15px"><h2>Research report</h2><div id="report" class="report muted">Run an agent to generate your first report.</div></section>
+</main>
+<footer><span class="demo">Demo — rule-based, public search results; not a paid AI model. Search volumes and rankings are not provided.</span>
+No forms are submitted and no messages are sent.</footer>
+<script>
+const $=id=>document.getElementById(id), buttons=[...document.querySelectorAll('button')];
+async function run(agent){
+ buttons.forEach(b=>b.disabled=true);$('status').textContent='Running research…';
+ $('report').textContent='Collecting public information. Please wait.';
+ try{
+  const r=await fetch('/.netlify/functions/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent,category:$('category').value})});
+  const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');
+  $('report').innerHTML=d.html;$('status').textContent='Finished '+agent+' · '+new Date().toLocaleString();
+ }catch(e){$('status').textContent='Error: '+e.message;$('report').textContent='Try again in a moment.'}
+ finally{buttons.forEach(b=>b.disabled=false)}
+}
+$('all').onclick=()=>run('all');$('market').onclick=()=>run('market');$('comp').onclick=()=>run('competitor');$('audit').onclick=()=>run('audit');
+</script></body></html>
