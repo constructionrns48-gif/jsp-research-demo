@@ -341,10 +341,10 @@ async function fetchPage(url) {
     canonical: findCanonical(html),
     hasSchema: /application\/ld\+json/i.test(html),
     hasFaq: /FAQPage|Frequently Asked Questions/i.test(html),
-    internalLinks: [...html.matchAll(/<a[^>]+href=["']([^"'#]+)["']/gi)]
+    internalLinks: [...new Set([...html.matchAll(/<a[^>]+href=["']([^"'#]+)["']/gi)]
       .map(m => m[1])
-      .filter(h => h.startsWith("/") || h.includes(new URL(url).hostname))
-      .slice(0, 30)
+      .filter(h => h.startsWith("/") || h.includes(new URL(url).hostname)))]
+      .slice(0, 80)
   };
 }
 
@@ -361,14 +361,22 @@ async function websiteAudit(site) {
 
   if (first) {
     checked.push(first);
+    const candidates = [];
     for (const link of first.internalLinks) {
-      if (pages.length >= MAX_PAGES) break;
       try {
-        const absolute = new URL(link, base).href;
-        if (new URL(absolute).hostname === base.hostname && !pages.includes(absolute)) {
-          pages.push(absolute);
+        const absolute = new URL(link, base);
+        if (absolute.search) continue; // skip query-string variants of the same page
+        if (absolute.hostname === base.hostname && !pages.includes(absolute.href) && !candidates.includes(absolute.href)) {
+          candidates.push(absolute.href);
         }
       } catch {}
+    }
+    // Key pages first (about, contact, faq, services, tours), then the rest in link order.
+    const isKeyPage = u => /\/(about|contact|faq|services|tours)\.html?$/i.test(new URL(u).pathname);
+    const ordered = [...candidates.filter(isKeyPage), ...candidates.filter(u => !isKeyPage(u))];
+    for (const candidate of ordered) {
+      if (pages.length >= MAX_PAGES) break;
+      pages.push(candidate);
     }
 
     const extra = pages.slice(1);
