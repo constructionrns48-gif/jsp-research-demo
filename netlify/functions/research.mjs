@@ -29,6 +29,11 @@ function clean(text = "") {
     .replace(/\s+/g, " ").trim();
 }
 
+function looksBlocked(html) {
+  return !/result__a/.test(html) &&
+    /anomaly|captcha|challenge|unusual traffic|too many requests/i.test(html);
+}
+
 function extractResults(html) {
   const results = [];
   const blocks = html.match(/<div class="result[^"]*"[\s\S]*?<\/div>\s*<\/div>/g) || [];
@@ -97,7 +102,13 @@ async function searchOnce(query, attempt) {
   if (!response.ok) throw new Error("Public search unavailable");
 
   const html = await response.text();
-  return extractResults(html);
+  const results = extractResults(html);
+
+  if (!results.length && looksBlocked(html)) {
+    throw new Error("Search provider is rate-limiting automated requests; try again in a few minutes");
+  }
+
+  return results;
 }
 
 let call = 0;
@@ -122,7 +133,7 @@ async function researchQueries(queries) {
     return {
       query: queries[i],
       results: [],
-      error: "Search unavailable or rate-limited"
+      error: outcome.reason?.message || "Search unavailable or rate-limited"
     };
   });
 }
